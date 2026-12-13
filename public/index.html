@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tesla Model Aero — Concept</title>
+<meta name="description" content="Model Aero: a scroll-driven 3D concept page for an all-electric flying car.">
+<meta property="og:title" content="Tesla Model Aero — Concept">
+<meta property="og:description" content="Scroll to take off. A hackathon concept, not affiliated with Tesla.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23050505' stroke='%2300F0FF' stroke-width='4'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{--c:#00F0FF;--b:#2F6BFF;color-scheme:dark}
+*,::before,::after{box-sizing:border-box}
+h1,h2,p,dl,dd{margin:0}button,input,select{font:inherit;color:inherit;border:0;cursor:pointer}
+.fixed{position:fixed}.top-0{top:0}.inset-x-0{left:0;right:0}.z-10{z-index:10}.flex{display:flex}.grid{display:grid}.grid-cols-3{grid-template-columns:repeat(3,1fr)}.justify-between{justify-content:space-between}.justify-end{justify-content:flex-end}.items-center{align-items:center}.gap-2{gap:.5rem}.gap-6{gap:1.5rem}
+.w-full{width:100%}.w-64{width:16rem}.w-0{width:0}.h-px{height:1px}.max-w-sm{max-width:24rem}.max-w-md{max-width:28rem}.max-w-3xl{max-width:48rem}
+.mt-1{margin-top:.25rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-7{margin-top:1.75rem}.my-4{margin-block:1rem}.my-5{margin-block:1.25rem}.ml-3{margin-left:.75rem}.space-y-3>*+*{margin-top:.75rem}
+.text-xs{font-size:.75rem}.text-sm{font-size:.875rem}.text-3xl{font-size:1.875rem}.text-6xl{font-size:3.75rem}.font-light{font-weight:300}.font-bold{font-weight:700}.tracking-wide{letter-spacing:.025em}
+.text-white{color:#fff}.text-slate-300{color:#cbd5e1}.text-slate-400{color:#94a3b8}.text-slate-500{color:#7c8ba1}
+body{margin:0;background:#050505;color:#e9f4f6;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,.num{font-family:'Space Grotesk',sans-serif;letter-spacing:-.035em;line-height:.98}
+h1{font-size:clamp(2.8rem,7.5vw,7rem);font-weight:700}
+h2{font-size:clamp(2rem,4.2vw,3.6rem);font-weight:500}
+#gl,#trail{position:fixed;inset:0;width:100%;height:100%}
+#trail{pointer-events:none;z-index:60}
+main{position:relative;z-index:2;pointer-events:none}
+section{min-height:165vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:flex-end;padding:5rem 6vw 7.5rem}
+.glass{pointer-events:auto;background:linear-gradient(140deg,rgba(20,34,40,.6),rgba(5,5,5,.45));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(0,240,255,.2);border-radius:20px;padding:1.4rem}
+.glow{text-shadow:0 0 18px rgba(0,240,255,.55);color:var(--c)}
+.btn{pointer-events:auto;background:var(--c);color:#031012;font-weight:600;border-radius:999px;padding:.8rem 1.5rem;transition:box-shadow .3s}
+.btn:hover{box-shadow:0 0 30px var(--c)}
+:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+input,select{width:100%;background:rgba(0,0,0,.5);border:1px solid #27434a;border-radius:10px;padding:.7rem}
+#hud{position:fixed;z-index:3;left:6vw;right:6vw;bottom:max(1rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;padding:.7rem 1.2rem;pointer-events:none;font-size:.72rem;color:#8fb0b6}
+#hud b{display:block;font:500 1.15rem 'Space Grotesk',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.spot{position:fixed;z-index:4;width:30px;height:30px;margin:-15px;border-radius:50%;border:1px solid var(--c);background:rgba(0,240,255,.18);animation:ping 2s infinite;opacity:0;visibility:hidden}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(0,240,255,.6)}100%{box-shadow:0 0 0 16px transparent}}
+@keyframes drop{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+#ring,#dot{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:61;display:none}
+#ring{width:34px;height:34px;margin:-17px;border:1px solid var(--c);transition:width .2s,height .2s,margin .2s}
+#ring.hot{width:56px;height:56px;margin:-28px;background:rgba(0,240,255,.12)}
+#dot{width:6px;height:6px;margin:-3px;background:var(--c)}
+.fine,.fine *{cursor:none!important}.fine #ring,.fine #dot{display:block}
+#loader{position:fixed;inset:0;z-index:80;background:#050505;display:grid;place-content:center;text-align:center;transition:opacity .8s,visibility .8s}
+#mute{padding:.5rem 1rem;border-radius:999px}
+#order{min-height:100vh;padding:5rem 5vw 3rem}
+dialog::backdrop{background:rgba(0,0,0,.75)}.fine dialog,.fine dialog *{cursor:auto!important}
+#hud{transition:opacity .3s}
+#prog{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--c);transform-origin:0 0;transform:scaleX(0);z-index:11}
+#dots{position:fixed;right:1.5vw;top:50%;translate:0 -50%;z-index:5;display:grid;gap:.4rem}
+#dots button{width:10px;height:10px;padding:0;border-radius:9px;background:#33535a;transition:height .3s}
+#dots button[aria-current]{height:28px;background:var(--c)}
+.finish{flex:1;padding:.5rem;border-radius:999px;background:#10191c;border:1px solid #27434a}
+.finish[aria-pressed=true]{border-color:var(--c);color:var(--c)}
+@media(max-height:700px),(max-width:700px){.pin{padding-top:4rem}.pin h2{font-size:1.7rem}.pin .glass{padding:.7rem .9rem;font-size:.8rem}.pin .space-y-3>*+*{margin-top:.4rem}}
+@media(max-width:700px){#dots{display:none}.pin{padding:4.5rem 5vw 6.5rem}.glass{padding:1rem;font-size:.85rem}#hud{left:3vw;right:3vw}#hud b{font-size:.95rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<div id="loader" role="status">
+  <div class="num text-6xl glow"><span id="pct">0</span>%</div>
+  <div class="w-64 h-px mt-5" style="background:#1d2b2f"><div id="bar" class="h-px w-0" style="background:var(--c)"></div></div>
+  <p class="mt-4 text-sm text-slate-400">Preflight checks</p>
+</div>
+
+<canvas id="gl" aria-label="3D model of the Tesla Model Aero"></canvas>
+
+<header class="fixed top-0 inset-x-0 z-10 flex justify-between items-center" style="padding:1.25rem 6vw">
+  <span class="font-bold tracking-wide">TESLA <span class="font-light">Model Aero</span></span>
+  <button id="mute" class="glass text-sm" aria-pressed="false">Sound off</button>
+</header>
+
+<noscript><style>#loader{display:none}</style><p style="position:relative;z-index:90;padding:5rem 6vw 0">Turn on JavaScript to see the 3D experience.</p></noscript>
+
+<main id="story">
+  <section><div class="pin"><div class="max-w-3xl">
+    <h1>The Future Has Taken Flight.</h1>
+    <p class="mt-5 max-w-md text-slate-300">Model Aero lifts off from your driveway and cruises above the traffic. All electric, start to landing.</p>
+    <div class="mt-7 flex items-center gap-6">
+      <button class="btn" data-go="4">Reserve yours</button>
+      <span class="text-sm text-slate-400" style="animation:drop 1.8s infinite">Scroll to take off ↓</span>
+    </div>
+  </div></div></section>
+
+  <section><div class="pin"><div class="max-w-md">
+    <h2>Four fans. Zero runway.</h2>
+    <div class="glass mt-5">
+      <p>Quad ducted fans slide out from the body and rotate to vertical. Each duct shields its blades, cuts tip losses and muffles noise.</p>
+      <p class="mt-3 text-slate-400">Ion-assist thrusters trim attitude during hover. Select a glowing point to inspect it.</p>
+      <p id="info" class="mt-3 glow" aria-live="polite"></p>
+    </div>
+  </div></div></section>
+
+  <section><div class="pin justify-end"><div class="max-w-sm space-y-3">
+    <h2>Autopilot sees in three dimensions.</h2>
+    <div class="glass card"><b>Neural aerial mapping</b><p class="text-slate-300 mt-1">Cameras and radar build a live model of towers, wires, birds and weather.</p></div>
+    <div class="glass card"><b>Collision avoidance</b><p class="text-slate-300 mt-1">Escape paths are recalculated continuously, with a clear one always held in reserve.</p></div>
+    <div class="glass card"><b>Autonomous corridors</b><p class="text-slate-300 mt-1">Name a destination. Aero files the route, joins the lane and lands itself.</p></div>
+  </div></div></section>
+
+  <section><div class="pin"><div class="max-w-sm">
+    <h2>A cabin that floats.</h2>
+    <div class="glass mt-5 space-y-3">
+      <p><b class="glow">Zero-gravity seats</b><br>Magnetic suspension soaks up gusts before they reach you.</p>
+      <p><b class="glow">Fly-by-wire yoke</b><br>Take over whenever you like. The envelope stays protected.</p>
+      <p><b class="glow">Holographic windshield</b><br>Route, traffic and landing zones drawn on the world outside.</p>
+    </div>
+  </div></div></section>
+
+  <section id="order" class="flex items-center justify-end">
+    <div class="glass w-full max-w-md">
+      <h2>Claim your airspace.</h2>
+      <dl class="grid grid-cols-3 gap-2 my-5 text-xs text-slate-400">
+        <div><dd class="num text-3xl glow spec" data-v="620">0</dd><dt>miles of range</dt></div>
+        <div><dd class="num text-3xl glow spec" data-v="460">0</dd><dt>mph top speed</dt></div>
+        <div><dd class="num text-3xl glow spec" data-v="1.8">0</dd><dt>sec 0–60 VTOL</dt></div>
+      </dl>
+      <div class="flex gap-2 text-sm" role="group" aria-label="Body finish">
+        <button type="button" class="finish" data-c="#9aa6b0" aria-pressed="true">Silver</button>
+        <button type="button" class="finish" data-c="#2b3138" aria-pressed="false">Obsidian</button>
+        <button type="button" class="finish" data-c="#3f6fd1" aria-pressed="false">Electric blue</button>
+      </div>
+      <label class="text-sm" style="display:block;margin:1rem 0">Plan a trip: <b id="miles">120</b> miles
+        <input type="range" id="trip" min="10" max="620" step="10" value="120" style="padding:0;accent-color:var(--c)">
+        <span id="eta" class="text-slate-400"></span></label>
+      <form id="form" class="space-y-3" name="reservation" method="POST" data-netlify="true" netlify-honeypot="company">
+        <input type="hidden" name="form-name" value="reservation">
+        <input name="company" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+        <input required name="name" autocomplete="name" placeholder="Full name" aria-label="Full name" id="fname">
+        <input required name="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
+        <select id="trim" name="configuration" aria-label="Configuration"><option>Aero Long Range</option><option>Aero Plaid</option></select>
+        <button class="btn w-full">Review reservation</button>
+      </form>
+      <p class="text-xs text-slate-500 mt-4">Hackathon concept, not affiliated with Tesla. Specs are fictional. Your name, email and configuration are sent to the site owner. No payment is taken.</p>
+    </div>
+  </section>
+</main>
+
+<div id="prog"></div>
+<nav id="dots" aria-label="Chapters"><button aria-label="Hero"></button><button aria-label="Propulsion"></button><button aria-label="Autopilot"></button><button aria-label="Interior"></button><button aria-label="Reserve"></button></nav>
+
+<div id="hud" class="glass">
+  <div>Altitude<b id="alt">0 ft</b></div><div>Velocity<b id="vel">0 mph</b></div>
+  <div>Vector angle<b id="ang">0°</b></div><div>Battery<b id="bat">100%</b></div>
+</div>
+
+<button class="spot" aria-label="Front ducted fan"></button>
+<button class="spot" aria-label="Rear ducted fan"></button>
+<button class="spot" aria-label="Ion thruster"></button>
+
+<dialog id="checkout" class="glass text-white max-w-sm">
+  <h2 style="font-size:1.875rem">Your reservation</h2>
+  <p id="summary" class="my-4 text-slate-300"></p>
+  <button id="confirm" class="btn">Send reservation</button>
+  <button id="close" class="ml-3 text-slate-400">Close</button>
+</dialog>
+<canvas id="trail"></canvas><div id="ring"></div><div id="dot"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(pointer: fine)').matches;
+const low = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || !fine;
+const mouse = {x: innerWidth/2, y: innerHeight/2};
+
+/* ---------- Flight state: the scroll timeline writes, the render loop reads ---------- */
+const S = {cx:7, cy:1.6, cz:7.5, tx:0, ty:-1.1, tz:0, deploy:0, tilt:0, ghost:0, cut:0, shift:-.17, alt:0, mph:0, bat:100};
+const KEYS = [
+  {cx:3.5,cy:5.5,cz:8.5, ty:0, deploy:1,tilt:1,shift:-.18, alt:120,mph:35,bat:96},
+  {cx:-.45,cy:.78,cz:.3, tx:6,ty:.35, ghost:1,shift:.1, alt:1500,mph:460,bat:81},
+  {cx:.3,cy:1.3,cz:6, tx:0,ty:.1, ghost:0,cut:1,deploy:0,tilt:0,shift:-.17, alt:1500,mph:220,bat:74},
+  {cx:-7.5,cy:2.6,cz:8, ty:0, cut:0,deploy:1,tilt:1,shift:.22, alt:40,mph:0,bat:68}
+];
+let progress = 0, velocity = 0;
+
+/* ---------- Audio (starts only after the person turns it on) ---------- */
+let ac, master, soundOn = false;
+function initAudio(){
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+  const lp = ac.createBiquadFilter(); lp.frequency.value = 240; lp.connect(master);
+  [55, 55.6, 110.3].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); });
+}
+function tick(freq){
+  if (!soundOn) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = freq; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t+.07);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.08);
+}
+$('#mute').onclick = e => {
+  try { if (!ac) initAudio(); ac.resume(); } catch { return; }
+  soundOn = !soundOn;
+  master.gain.setTargetAtTime(soundOn ? .06 : 0, ac.currentTime, .3);
+  e.currentTarget.textContent = soundOn ? 'Sound on' : 'Sound off';
+  e.currentTarget.setAttribute('aria-pressed', soundOn);
+  tick(880);
+};
+
+document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
+
+/* ---------- Custom cursor: spring ring plus fading particle trail ---------- */
+const trail = $('#trail').getContext('2d'); let sparks = [];
+const cur = {x:mouse.x, y:mouse.y, vx:0, vy:0};
+if (fine && !reduced) document.documentElement.classList.add('fine');
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  if (fine && !reduced && sparks.length < 40) sparks.push({x:e.clientX, y:e.clientY, a:1});
+});
+$$('button,input,select').forEach(el => {
+  el.addEventListener('pointerenter', () => { $('#ring').classList.add('hot'); tick(1400); });
+  el.addEventListener('pointerleave', () => $('#ring').classList.remove('hot'));
+  el.addEventListener('click', () => tick(700));
+});
+function drawCursor(){
+  cur.vx = (cur.vx + (mouse.x-cur.x)*.18)*.68; cur.vy = (cur.vy + (mouse.y-cur.y)*.18)*.68;
+  cur.x += cur.vx; cur.y += cur.vy;
+  $('#ring').style.transform = `translate(${cur.x}px,${cur.y}px)`;
+  $('#dot').style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
+  trail.clearRect(0,0,innerWidth,innerHeight);
+  sparks = sparks.filter(p => (p.a -= .05) > 0);
+  sparks.forEach(p => { trail.fillStyle = `rgba(0,240,255,${p.a*.5})`; trail.beginPath(); trail.arc(p.x,p.y,p.a*4,0,7); trail.fill(); });
+}
+
+/* ---------- 3D scene ---------- */
+let renderer, scene, camera, craft, hull, glass, edges, corridor, floor;
+const pods = [], seats = [], anchors = [];
+const clip = window.THREE && new THREE.Plane(new THREE.Vector3(0,0,-1), 3);
+const mesh = (geo, mat, parent, x=0, y=0, z=0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); parent.add(m); return m; };
+let metal, dark, neon;
+
+function setupRenderer(){
+  renderer = new THREE.WebGLRenderer({canvas:$('#gl'), antialias:!low, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 1.75));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.localClippingEnabled = true;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050505);
+  scene.fog = new THREE.FogExp2(0x050505, .028);
+  camera = new THREE.PerspectiveCamera(42, 1, .05, 120);
+}
+
+function setupLights(){
+  // Studio environment so the metal has something to reflect
+  const env = new THREE.Scene();
+  [[0xffffff,0,8,0,12,.2,4],[0x00f0ff,-9,2,0,.2,3,10],[0x2f6bff,9,1,-3,.2,5,6],[0x8899aa,0,2,10,10,1,.2]].forEach(([c,x,y,z,w,h,d]) =>
+    mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshBasicMaterial({color:c}), env, x,y,z));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, .04).texture;
+  scene.add(new THREE.AmbientLight(0x334455, .6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4,8,6); scene.add(key);
+  [[0x00f0ff,-4,1,3],[0x2f6bff,4,-1,-3]].forEach(([c,x,y,z]) => { const l = new THREE.PointLight(c, 2, 12); l.position.set(x,y,z); scene.add(l); });
+}
+
+function buildHull(){
+  // Brushed-metal roughness streaks generated on a canvas
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#999'; g.fillRect(0,0,256,256);
+  for (let i=0;i<1400;i++){ const v = 90+Math.random()*140|0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random()*256, Math.random()*256, 1, 20+Math.random()*60); }
+  const brushed = new THREE.CanvasTexture(c); brushed.wrapS = brushed.wrapT = THREE.RepeatWrapping; brushed.repeat.set(3,2);
+  metal = new THREE.MeshStandardMaterial({color:0x9aa6b0, metalness:1, roughness:.48, roughnessMap:brushed});
+  dark = new THREE.MeshStandardMaterial({color:0x11161b, metalness:.7, roughness:.4});
+  neon = new THREE.MeshBasicMaterial({color:0x00f0ff});
+
+  craft = new THREE.Group(); scene.add(craft);
+  const profile = [[0,-3],[.45,-2.85],[.82,-1.8],[1,-.3],[.94,.8],[.64,2.2],[.28,3],[0,3.25]].map(p => new THREE.Vector2(...p));
+  const body = new THREE.LatheGeometry(profile, low ? 28 : 56);
+  body.rotateZ(-Math.PI/2); body.scale(1,.68,1.15);
+  const skin = metal.clone(); Object.assign(skin, {side:THREE.DoubleSide, transparent:true, clippingPlanes:[clip]});
+  hull = mesh(body, skin, craft);
+  edges = new THREE.LineSegments(new THREE.EdgesGeometry(body, 8), new THREE.LineBasicMaterial({color:0x00f0ff, transparent:true, opacity:.07, clippingPlanes:[clip]}));
+  craft.add(edges);
+  glass = mesh(new THREE.SphereGeometry(1,40,20,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshPhysicalMaterial({color:0x06151c, metalness:.6, roughness:.05, transparent:true, opacity:.82, side:THREE.DoubleSide, clippingPlanes:[clip]}), craft, .25,.42,0);
+  glass.scale.set(1.55,.68,.82);
+  // Light strips along both flanks and the tail bar
+  [-1,1].forEach(s => mesh(new THREE.BoxGeometry(2.6,.025,.025), new THREE.MeshBasicMaterial({color:0x00f0ff, clippingPlanes:[clip]}), craft, -.1,0,s*1.15));
+  mesh(new THREE.BoxGeometry(.05,.04,.7), new THREE.MeshBasicMaterial({color:0x2f6bff}), craft, -2.95,.08,0);
+}
+
+function buildFans(){
+  [[1.9,1],[-1.9,1],[1.9,-1],[-1.9,-1]].forEach(([x,side]) => {
+    const pod = new THREE.Group(), fan = new THREE.Group(); craft.add(pod); pod.add(fan);
+    mesh(new THREE.TorusGeometry(.82,.13,14,48), metal, pod).rotation.x = Math.PI/2;
+    mesh(new THREE.TorusGeometry(.7,.022,8,48), neon, pod, 0,-.08,0).rotation.x = Math.PI/2;
+    mesh(new THREE.CylinderGeometry(.14,.14,.2,16), dark, fan);
+    for (let i=0;i<7;i++){
+      const arm = new THREE.Group(); arm.rotation.y = i/7*Math.PI*2; fan.add(arm);
+      mesh(new THREE.BoxGeometry(.56,.02,.17), dark, arm, .4,0,0).rotation.x = .35;
+    }
+    const strut = mesh(new THREE.BoxGeometry(.22,.09,1), dark, craft, x,0,0);
+    const jet = mesh(new THREE.ConeGeometry(.62,1.3,24,1,true), new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}), pod, 0,-.75,0);
+    jets.push(jet);
+    pods.push({pod, fan, strut, x, side});
+  });
+}
+
+function buildCabin(){
+  mesh(new THREE.BoxGeometry(2.8,.05,1.5), dark, craft, 0,-.42,0);
+  [-.38,.38].forEach(z => {
+    const seat = new THREE.Group(); seat.position.set(-.45,-.1,z); craft.add(seat);
+    mesh(new THREE.BoxGeometry(.55,.12,.45), metal, seat);
+    mesh(new THREE.BoxGeometry(.12,.55,.45), metal, seat, -.3,.25,0).rotation.z = .25;
+    mesh(new THREE.TorusGeometry(.24,.015,8,32), neon, seat, 0,-.2,0).rotation.x = Math.PI/2;
+    seats.push(seat);
+  });
+  const yoke = mesh(new THREE.TorusGeometry(.14,.022,8,24,Math.PI*1.5), neon, craft, .25,.15,.38);
+  yoke.rotation.set(0,Math.PI/2,-Math.PI/4);
+  mesh(new THREE.BoxGeometry(.5,.04,.04), dark, craft, .45,.05,.38);
+  const holo = mesh(new THREE.CylinderGeometry(1.05,1.05,.45,24,4,true,Math.PI*.2,Math.PI*.6),
+    new THREE.MeshBasicMaterial({color:0x00f0ff, wireframe:true, transparent:true, opacity:.14}), craft, .15,.42,0);
+  holo.scale.z = .7;
+}
+
+function buildWorld(){
+  floor = new THREE.GridHelper(120, 80, 0x00606a, 0x10252b); floor.position.y = -2; scene.add(floor);
+  for (let i=0;i<6;i++){ // hangar arches
+    mesh(new THREE.TorusGeometry(9,.035,6,48,Math.PI), new THREE.MeshBasicMaterial({color: i%2 ? 0x2f6bff : 0x0b5960}), scene, -15+i*6,-2,0).rotation.y = Math.PI/2;
+  }
+  corridor = new THREE.Group(); scene.add(corridor);
+  const ringMat = new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0, fog:false});
+  for (let i=0;i<12;i++) mesh(new THREE.TorusGeometry(1.5,.012,6,4), ringMat, corridor).rotation.y = Math.PI/2;
+  corridor.userData.mat = ringMat;
+  const n = low ? 250 : 900, pos = new Float32Array(n*3);
+  for (let i=0;i<n*3;i++) pos[i] = (Math.random()-.5)*40;
+  const dust = new THREE.BufferGeometry(); dust.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(dust, new THREE.PointsMaterial({color:0x5fbfd0, size:.035})));
+  anchors.push(pods[0].pod, pods[1].pod, new THREE.Object3D());
+  anchors[2].position.set(-3.2,0,0); craft.add(anchors[2]);
+}
+
+/* ---------- Scroll master timeline ---------- */
+function buildTimeline(){
+  gsap.registerPlugin(ScrollTrigger);
+  const chapter = () => $('#story section').offsetHeight;
+  const tl = gsap.timeline({defaults:{ease:'power2.inOut', duration:.75}, scrollTrigger:{
+    trigger:'#story', start:'top top', end:() => '+=' + chapter()*4, scrub: reduced ? true : 1,
+    onUpdate: s => { progress = s.progress*4; velocity = s.getVelocity(); }
+  }});
+  KEYS.forEach((k,i) => tl.to(S, k, i+.25));
+  gsap.from('.card', {x:80, opacity:0, stagger:.12, scrollTrigger:{trigger:$$('#story section')[2], start:'top 55%', toggleActions:'play none none reverse'}});
+  ScrollTrigger.create({trigger:'#order', start:'top 70%', once:true, onEnter:() => $$('.spec').forEach(el => {
+    const o = {v:0}, end = +el.dataset.v;
+    gsap.to(o, {v:end, duration:1.4, onUpdate:() => el.textContent = end < 10 ? o.v.toFixed(1)+'s' : Math.round(o.v)});
+  })});
+}
+
+/* ---------- Hotspots, HUD, render loop ---------- */
+const NOTES = [
+  'Front duct: tilts 90° from cruise to lift. The shroud adds thrust at hover.',
+  'Rear duct: independent motor control keeps Aero level if one fan slows.',
+  'Ion thruster: a concept system for fine, silent attitude trim.'
+];
+const spots = $$('.spot');
+spots.forEach((b,i) => b.onclick = () => $('#info').textContent = NOTES[i]);
+const v = window.THREE && new THREE.Vector3();
+
+const dots = $$('#dots button'), chapters = $$('#story section');
+dots.forEach((d,i) => d.onclick = () => chapters[i].scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
+function chrome(){ // progress bar, chapter dots, HUD visibility (works without WebGL)
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#prog').style.transform = `scaleX(${max > 0 ? scrollY/max : 0})`;
+  let now = 0; chapters.forEach((c,i) => { if (c.getBoundingClientRect().top <= innerHeight/2) now = i; });
+  dots.forEach((d,i) => i === now ? d.setAttribute('aria-current','step') : d.removeAttribute('aria-current'));
+  $('#hud').style.opacity = now === 4 ? 0 : 1;
+}
+$$('.finish').forEach(b => b.onclick = () => {
+  $$('.finish').forEach(o => o.setAttribute('aria-pressed', o === b));
+  if (renderer) [hull.material, metal].forEach(m => m.color.set(b.dataset.c));
+});
+function trip(){
+  const m = +$('#trip').value;
+  $('#miles').textContent = m;
+  $('#eta').textContent = `About ${Math.round(m/300*60 + 3)} min in the air, ${Math.round(m/620*100)}% battery.`;
+}
+$('#trip').oninput = trip; trip();
+const jets = [];
+
+function placeSpots(){
+  const show = progress > .85 && progress < 1.3;
+  spots.forEach((b,i) => {
+    anchors[i].getWorldPosition(v).project(camera);
+    b.style.left = (v.x+1)/2*innerWidth+'px'; b.style.top = (1-v.y)/2*innerHeight+'px';
+    b.style.opacity = show ? 1 : 0; b.style.visibility = show ? 'visible' : 'hidden';
+  });
+}
+function hud(t){
+  velocity *= .92;
+  $('#alt').textContent = Math.round(S.alt + (S.alt ? Math.sin(t*2)*2 : 0)).toLocaleString() + ' ft';
+  $('#vel').textContent = Math.round(Math.min(460, S.mph + Math.abs(velocity)/120)) + ' mph';
+  $('#ang').textContent = Math.round(S.tilt*90 + (mouse.x/innerWidth-.5)*6) + '°';
+  $('#bat').textContent = Math.round(S.bat) + '%';
+  if (!reduced) $('#hud').style.transform = `perspective(700px) rotateY(${(mouse.x/innerWidth-.5)*6}deg) rotateX(${(.5-mouse.y/innerHeight)*8 + Math.max(-6,Math.min(6,velocity/500))}deg)`;
+}
+
+let last = 0, spin = 0, slow = 0;
+function render(ms){
+  requestAnimationFrame(render);
+  const t = ms/1000, dt = Math.min(.05, t-last); last = t;
+  drawCursor(); hud(t); chrome();
+  if (!renderer) return;
+
+  pods.forEach(p => {
+    const d = S.deploy, z = p.side*(.55 + 1.75*d);
+    p.pod.position.set(p.x, 0, z); p.pod.scale.setScalar(.45 + .55*d);
+    p.pod.rotation.z = -(1-S.tilt)*Math.PI/2;
+    p.pod.visible = p.strut.visible = d > .02;
+    p.strut.position.z = z/2; p.strut.scale.z = Math.max(.01, Math.abs(z)-.6);
+  });
+  spin += dt*(3 + S.deploy*22);
+  pods.forEach(p => p.fan.rotation.y = spin*p.side);
+
+  jets.forEach((j,i) => { j.material.opacity = S.tilt*S.deploy*(1-S.ghost)*(.1 + (reduced ? 0 : Math.sin(t*18+i)*.03)); });
+
+  hull.material.opacity = 1 - .96*S.ghost;
+  hull.material.depthWrite = S.ghost < .5;
+  glass.material.opacity = .82*(1 - .97*S.ghost) * (1 - .5*S.cut);
+  edges.material.opacity = .07 + .2*Math.max(S.ghost, S.cut);
+  clip.constant = 3*(1-S.cut);
+  corridor.userData.mat.opacity = S.ghost*.7;
+  corridor.children.forEach((r,i) => r.position.set(3.5 + ((i*3 - t*9) % 36 + 36) % 36, .3, 0));
+
+  const bob = reduced ? 0 : Math.sin(t*1.3)*.07*(1-S.ghost);
+  craft.position.y = bob;
+  seats.forEach((s,i) => s.position.y = -.1 + (reduced ? 0 : Math.sin(t*2+i*2)*.025));
+  floor.position.y = -2 - Math.min(S.alt,1500)/250;
+  floor.position.x = -(t*S.mph/60 % 1.5);
+
+  // Portrait screens pull the camera back, except in the cockpit
+  const portrait = innerWidth < innerHeight, k = portrait ? 1 + .7*(1-S.ghost) : 1;
+  const mx = reduced ? 0 : (mouse.x/innerWidth-.5)*.5*(1-S.ghost), my = reduced ? 0 : (mouse.y/innerHeight-.5)*.3*(1-S.ghost);
+  camera.position.set(S.tx+(S.cx-S.tx)*k + mx, S.ty+(S.cy-S.ty)*k - my, S.tz+(S.cz-S.tz)*k);
+  camera.lookAt(S.tx, S.ty, S.tz);
+  camera.setViewOffset(innerWidth, innerHeight, portrait ? 0 : S.shift*innerWidth, portrait ? innerHeight*.14 : 0, innerWidth, innerHeight);
+  renderer.render(scene, camera);
+  placeSpots();
+
+  // Adaptive quality: drop resolution after sustained slow frames
+  slow = dt > .024 ? slow+1 : Math.max(0, slow-1);
+  if (slow > 90 && renderer.getPixelRatio() > .75){ renderer.setPixelRatio(renderer.getPixelRatio()*.8); slow = 0; }
+}
+
+/* ---------- Resize, navigation, reservation ---------- */
+let timer, lastW = innerWidth;
+function resize(){
+  const c = $('#trail'); c.width = innerWidth; c.height = innerHeight;
+  if (renderer){
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth/innerHeight;
+    camera.fov = camera.aspect < 1 ? 56 : 42;
+    camera.updateProjectionMatrix();
+  }
+  // Refresh only on width changes, so mobile toolbars don't cause jumps
+  if (innerWidth !== lastW){ lastW = innerWidth; clearTimeout(timer); timer = setTimeout(() => window.ScrollTrigger && ScrollTrigger.refresh(), 200); }
+}
+addEventListener('resize', resize);
+$$('[data-go]').forEach(b => b.onclick = () => $('#order').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
+$('#form').onsubmit = e => {
+  e.preventDefault();
+  $('#summary').textContent = `${$('#fname').value}, your ${$('#trim').value} with no payment today.`;
+  $('#confirm').hidden = false; $('#checkout').showModal();
+};
+$('#confirm').onclick = async () => {
+  const btn = $('#confirm'); btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const res = await fetch(location.pathname, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(new FormData($('#form'))).toString()});
+    if (!res.ok) throw new Error(res.status);
+    $('#summary').textContent = 'Reservation request sent. No payment was taken.';
+    btn.hidden = true; $('#form').reset(); tick(1200);
+  } catch {
+    $('#summary').textContent = 'Your reservation wasn’t saved. Please try again later.';
+  }
+  btn.disabled = false; btn.textContent = 'Send reservation';
+};
+$('#close').onclick = () => $('#checkout').close();
+
+/* ---------- Boot with real progress, failing gracefully ---------- */
+const frame = () => new Promise(r => requestAnimationFrame(r));
+function fallback(){
+  renderer = null; $('#gl').hidden = true; spots.forEach(s => s.remove());
+  document.body.style.background = 'radial-gradient(circle at 60% 40%,#0a2a33,#050505 60%) fixed';
+  $('#info').textContent = 'The 3D view isn’t available on this device. All details are still here.';
+}
+(async () => {
+  const steps = window.THREE ? [setupRenderer, setupLights, buildHull, buildFans, buildCabin, buildWorld] : [];
+  try {
+    if (!steps.length) throw new Error('Three.js did not load');
+    for (let i=0;i<steps.length;i++){
+      steps[i]();
+      const p = Math.round((i+1)/steps.length*100);
+      $('#pct').textContent = p; $('#bar').style.width = p+'%';
+      await frame();
+    }
+  } catch (err){ console.warn(err); fallback(); }
+  resize();
+  if (window.gsap && window.ScrollTrigger) buildTimeline();
+  requestAnimationFrame(render);
+  $('#loader').style.opacity = 0; $('#loader').style.visibility = 'hidden';
+})();
+})();
+</script>
+</body>
+</html>
